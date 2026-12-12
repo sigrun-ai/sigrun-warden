@@ -24,6 +24,7 @@ export { escalationBody, raiseEscalation, resolveGrant, takeGrant, } from "./esc
 export { resetPruneGuardForTests, resolveReservedGrant, routeOffline, startPruneOnce, } from "./route.js";
 export type { RouteInput } from "./route.js";
 export { afterToolGuard, resetAttemptWindowsForTests } from "./after.js";
+export { createRedactTextHook, REDACT_TEXT_HOOK } from "./redact-hook.js";
 export type { AfterContext } from "./after.js";
 export { Cooldown, decisionsJudge } from "./judge.js";
 export { clearAskQuestion } from "./questions.js";

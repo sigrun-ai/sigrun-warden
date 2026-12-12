@@ -7,6 +7,7 @@ import { createWardenCommands } from "./commands.js";
 import { presenceOf, runInfo } from "./context.js";
 import { Cooldown, decisionsJudge } from "./judge.js";
 import { HoldLog } from "./log.js";
+import { createRedactTextHook } from "./redact-hook.js";
 import { resolveReservedGrant, routeOffline, startPruneOnce, } from "./route.js";
 import { WARDEN_SETTINGS_SCHEMA, WARDEN_USER_SCHEMA, } from "./settings-schema.js";
 import { StateStore } from "./state.js";
@@ -147,6 +148,9 @@ export default function createWarden(host, deps = {}) {
         }),
         interactionKinds: ["warden.confirm"],
         commands: createWardenCommands(host, settingsHandle),
+        // The redaction seam core's tool-output spill asks before writing:
+        // the same pi-warden `redact` this extension masks every result with.
+        publishedHooks: [createRedactTextHook()],
     };
 }
 /**
@@ -211,6 +215,7 @@ export { confirmBody, holdForPerson, WARDEN_CONFIRM_KIND } from "./interaction.j
 export { escalationBody, raiseEscalation, resolveGrant, takeGrant, } from "./escalate.js";
 export { resetPruneGuardForTests, resolveReservedGrant, routeOffline, startPruneOnce, } from "./route.js";
 export { afterToolGuard, resetAttemptWindowsForTests } from "./after.js";
+export { createRedactTextHook, REDACT_TEXT_HOOK } from "./redact-hook.js";
 export { Cooldown, decisionsJudge } from "./judge.js";
 export { clearAskQuestion } from "./questions.js";
 export { evaluateLive, judgeBashUnknown } from "./live.js";

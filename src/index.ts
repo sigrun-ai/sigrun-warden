@@ -12,6 +12,7 @@ import { createWardenCommands } from "./commands.js";
 import { presenceOf, runInfo } from "./context.js";
 import { Cooldown, decisionsJudge } from "./judge.js";
 import { HoldLog } from "./log.js";
+import { createRedactTextHook } from "./redact-hook.js";
 import {
 	resolveReservedGrant,
 	resetPruneGuardForTests,
@@ -193,6 +194,9 @@ export default function createWarden(
 		}),
 		interactionKinds: ["warden.confirm"],
 		commands: createWardenCommands(host, settingsHandle),
+		// The redaction seam core's tool-output spill asks before writing:
+		// the same pi-warden `redact` this extension masks every result with.
+		publishedHooks: [createRedactTextHook()],
 	};
 }
 
@@ -284,6 +288,7 @@ export {
 } from "./route.js";
 export type { RouteInput } from "./route.js";
 export { afterToolGuard, resetAttemptWindowsForTests } from "./after.js";
+export { createRedactTextHook, REDACT_TEXT_HOOK } from "./redact-hook.js";
 export type { AfterContext } from "./after.js";
 export { Cooldown, decisionsJudge } from "./judge.js";
 export { clearAskQuestion } from "./questions.js";
