@@ -27,6 +27,7 @@ const OUTPUT = Type.Object({ text: Type.String() });
 /** What `run` receives: the registry validated the payload against {@link INPUT}. */
 interface RedactTextPayload {
 	readonly text: string;
+	/** Carried because core fixes the seam's payload shape; it does not steer masking. */
 	readonly tool: string;
 }
 
