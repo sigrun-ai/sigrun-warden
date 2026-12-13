@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Publishes the hook `sigrun.redact-text` (`{text, tool}` → `{text}`): the
+  redaction seam sigrun's tool-output spill asks before it writes an
+  over-cap tool result to a file. It masks with the same `pi-warden`
+  `redact` this extension's `afterTool` guard already applies to every
+  result, so a spilled file carries the masking an in-transcript result
+  would. Absent provider (no warden installed), the spill writes the
+  original text.
+
 ## [0.3.0] - 2026-11-24
 
 ### Changed
