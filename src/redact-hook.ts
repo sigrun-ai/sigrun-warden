@@ -13,16 +13,16 @@
  */
 import type { PublishedHook } from "@sigrun/sigrun/extension";
 import { redact } from "pi-warden";
-import { Type } from "typebox";
+import { obj, str } from "@earendil-works/pi-schema";
 
 /** The published hook's name: one dot-separated name, owned by the first provider. */
 export const REDACT_TEXT_HOOK = "sigrun.redact-text";
 
 /** The hook's input: the text to mask plus the tool it came from. */
-const INPUT = Type.Object({ text: Type.String(), tool: Type.String() });
+const INPUT = obj({ text: str(), tool: str() }, { open: true });
 
 /** The hook's output: the masked text. */
-const OUTPUT = Type.Object({ text: Type.String() });
+const OUTPUT = obj({ text: str() }, { open: true });
 
 /** What `run` receives: the registry validated the payload against {@link INPUT}. */
 interface RedactTextPayload {

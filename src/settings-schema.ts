@@ -17,7 +17,7 @@
  * Each job clearance read also checks the job owner's separate per-user list.
  */
 
-import { Type, type Static } from "typebox";
+import { arr, bool, lit, num, obj, opt, str, type Static, union } from "@earendil-works/pi-schema";
 
 /**
  * Widen a TypeBox schema to the host's structural JSON-Schema contract
@@ -25,13 +25,16 @@ import { Type, type Static } from "typebox";
  * TObject carries no string index signature, but every schema it builds
  * IS a plain JSON object. The `Static` type stays on the original.
  */
-function asJsonSchema<T>(schema: T): T & Readonly<Record<string, unknown>> {
-	return schema as T & Readonly<Record<string, unknown>>;
+function asJsonSchema<T>(schema: T): SettingsJsonSchema {
+	return schema as SettingsJsonSchema;
 }
 
+/** The host's structural JSON-Schema contract (nameable in an emitted .d.ts). */
+export type SettingsJsonSchema = Readonly<Record<string, unknown>>;
+
 /** What a rule's pattern is matched against (`classify.ts`'s rule targets). */
-const RULE_MATCH_SCHEMA = Type.Union(
-	[Type.Literal("command"), Type.Literal("path"), Type.Literal("tool")],
+const RULE_MATCH_SCHEMA = union(
+	[lit("command"), lit("path"), lit("tool")],
 	{
 		title: "Match",
 		description:
@@ -41,8 +44,8 @@ const RULE_MATCH_SCHEMA = Type.Union(
 );
 
 /** `deny` blocks the call, `hold` makes it destructive, `warn` only logs it. */
-const RULE_LEVEL_SCHEMA = Type.Union(
-	[Type.Literal("warn"), Type.Literal("hold"), Type.Literal("deny")],
+const RULE_LEVEL_SCHEMA = union(
+	[lit("warn"), lit("hold"), lit("deny")],
 	{
 		title: "Level",
 		description: "`deny` blocks the call, `hold` makes it destructive, `warn` only logs.",
@@ -55,10 +58,10 @@ const RULE_LEVEL_SCHEMA = Type.Union(
  * `pattern` or `level` was missing or outside the listed values; the
  * checked read drops the same entries.
  */
-const RULE_SCHEMA = Type.Object(
+const RULE_SCHEMA = obj(
 	{
 		match: RULE_MATCH_SCHEMA,
-		pattern: Type.String({
+		pattern: str({
 			title: "Pattern",
 			description: "Anchored `*`-only glob; `?` and `**` are literal.",
 			"x-sigrun-apply": "live",
@@ -77,16 +80,37 @@ const RULE_SCHEMA = Type.Object(
  * call only after its per-target card check passes. The old parser dropped
  * an entry without a string `job` and a list of strings `tools`.
  */
-export const CLEARANCE_SCHEMA = Type.Object(
+/**
+ * The `x-sigrun-*` keywords are sigrun's own settings contract: the settings
+ * form reads them, and pi-schema's `Annotations` type names none of them.
+ * Merging them into that interface widens what every builder accepts, so the
+ * schema below reads exactly as its JSON does — no cast, and `Static<...>`
+ * keeps describing the settings object.
+ */
+declare module "@earendil-works/pi-schema" {
+	interface Annotations<T = unknown> {
+		"x-sigrun-apply"?: "live" | "restart";
+		"x-sigrun-summary"?: readonly string[];
+		"x-sigrun-key"?: string;
+		"x-sigrun-env"?: string;
+		"x-sigrun-overridable"?: boolean;
+		"x-sigrun-model"?: string;
+		"x-sigrun-inherit"?: boolean;
+		"x-sigrun-job"?: boolean;
+		"x-sigrun-tool"?: boolean;
+	}
+}
+
+export const CLEARANCE_SCHEMA = obj(
 	{
-		job: Type.String({
+		job: str({
 			title: "Job",
 			description: "The job's id (`ext:<extension>:<job>`) or a fire's id.",
 			"x-sigrun-job": true,
 			"x-sigrun-apply": "live",
 		}),
-		tools: Type.Array(
-			Type.String({
+		tools: arr(
+			str({
 				title: "Tool",
 				description: "A tool name, e.g. `acme-media/torrents_remove`.",
 				"x-sigrun-tool": true,
@@ -109,23 +133,21 @@ export const CLEARANCE_SCHEMA = Type.Object(
 export type Clearance = Static<typeof CLEARANCE_SCHEMA>;
 
 /** A user's personal clearances (My Settings → Warden). */
-export const WARDEN_USER_SCHEMA = asJsonSchema(
-	Type.Object({
-		clearances: Type.Array(CLEARANCE_SCHEMA, {
+const wardenUserSource = obj({
+		clearances: arr(CLEARANCE_SCHEMA, {
 			title: "Clearances",
 			description:
 				"Your jobs allowed to run the listed tools autonomously, each only after its card check passes.",
 			default: [],
 			"x-sigrun-apply": "live",
 		}),
-	}),
-);
+	}, { open: true });
 
-export type WardenUserSettings = Static<typeof WARDEN_USER_SCHEMA>;
+export type WardenUserSettings = Static<typeof wardenUserSource>;
 
 /** A threshold: a judgment score in 0..1, both ends inclusive (the old parser's bound). */
 function threshold(title: string, description: string, defaultValue: number) {
-	return Type.Number({
+	return num({
 		title,
 		description,
 		minimum: 0,
@@ -140,7 +162,7 @@ function threshold(title: string, description: string, defaultValue: number) {
  * `restart` because the hold log prunes once per process.
  */
 function retention(title: string, description: string, defaultValue: number) {
-	return Type.Number({
+	return num({
 		title,
 		description,
 		minimum: 0,
@@ -157,11 +179,10 @@ const DEFAULTS = {
 	retentionDays: { calls: 90, holds: 365 },
 } as const;
 
-export const WARDEN_SETTINGS_SCHEMA = asJsonSchema(
-	Type.Object({
-		judge: Type.Object(
+const wardenSettingsSource = obj({
+		judge: obj(
 			{
-				enabled: Type.Boolean({
+				enabled: bool({
 					title: "Enabled",
 					description:
 						"False: no judge calls at all. Every unjudged call then holds on the person (live) or blocks + escalates (a job).",
@@ -176,8 +197,8 @@ export const WARDEN_SETTINGS_SCHEMA = asJsonSchema(
 				"x-sigrun-apply": "live",
 			},
 		),
-		decisionModel: Type.Optional(
-			Type.String({
+		decisionModel: opt(
+			str({
 				title: "Decision model",
 				description: "The `provider/model` the judge calls. Absent: the core decisions model.",
 				minLength: 1,
@@ -185,7 +206,7 @@ export const WARDEN_SETTINGS_SCHEMA = asJsonSchema(
 				"x-sigrun-model": "decision",
 			}),
 		),
-		thresholds: Type.Object(
+		thresholds: obj(
 			{
 				clearAsk: threshold(
 					"Clear ask",
@@ -210,21 +231,21 @@ export const WARDEN_SETTINGS_SCHEMA = asJsonSchema(
 				"x-sigrun-apply": "live",
 			},
 		),
-		clearances: Type.Array(CLEARANCE_SCHEMA, {
+		clearances: arr(CLEARANCE_SCHEMA, {
 			title: "Clearances",
 			description:
 				"Jobs allowed to run the listed tools autonomously, each only after its per-target card check passes.",
 			default: [],
 			"x-sigrun-apply": "live",
 		}),
-		rules: Type.Array(RULE_SCHEMA, {
+		rules: arr(RULE_SCHEMA, {
 			title: "Rules",
 			description: "Rules over commands, paths and tool names; `deny` blocks, `warn` logs.",
 			default: [],
 			"x-sigrun-apply": "live",
 		}),
-		cardModel: Type.Optional(
-			Type.String({
+		cardModel: opt(
+			str({
 				title: "Skill card model",
 				description:
 					"The `provider/model` that condenses a job's skill into a skill card — when each destructive tool may run, what evidence it needs, when to escalate. Cleared job calls are checked against these cards. Absent: core's utility role.",
@@ -233,7 +254,7 @@ export const WARDEN_SETTINGS_SCHEMA = asJsonSchema(
 				"x-sigrun-model": "chat",
 			}),
 		),
-		steerBudget: Type.Number({
+		steerBudget: num({
 			title: "Steer budget",
 			description:
 				"Steers per run before the warden asks the person itself instead of steering the model again.",
@@ -241,7 +262,7 @@ export const WARDEN_SETTINGS_SCHEMA = asJsonSchema(
 			default: DEFAULTS.steerBudget,
 			"x-sigrun-apply": "live",
 		}),
-		retentionDays: Type.Object(
+		retentionDays: obj(
 			{
 				calls: retention(
 					"Calls",
@@ -262,10 +283,9 @@ export const WARDEN_SETTINGS_SCHEMA = asJsonSchema(
 				"x-sigrun-apply": "restart",
 			},
 		),
-	}),
-);
+	}, { open: true });
 
-export type WardenSettings = Static<typeof WARDEN_SETTINGS_SCHEMA>;
+export type WardenSettings = Static<typeof wardenSettingsSource>;
 
 /**
  * A fresh copy of the declared defaults (`DEFAULTS`, the schema's own
@@ -282,3 +302,14 @@ export function defaultSettings(): WardenSettings {
 		retentionDays: { ...DEFAULTS.retentionDays },
 	};
 }
+
+/**
+ * The exported schemas.
+ *
+ * The annotation is for DECLARATION EMIT: pi-schema brands a schema with a
+ * private `STATIC` symbol that `tsc --declaration` cannot name on an exported
+ * const (TS4023). The settings TYPES above derive from the unannotated
+ * bindings, so `Static<>` still describes the settings object exactly.
+ */
+export const WARDEN_USER_SCHEMA: Readonly<Record<string, unknown>> = wardenUserSource;
+export const WARDEN_SETTINGS_SCHEMA: Readonly<Record<string, unknown>> = wardenSettingsSource;

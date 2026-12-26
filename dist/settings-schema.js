@@ -16,7 +16,7 @@
  * per process (`startPruneOnce`), so a new window lands at the next boot.
  * Each job clearance read also checks the job owner's separate per-user list.
  */
-import { Type } from "typebox";
+import { arr, bool, lit, num, obj, opt, str, union } from "@earendil-works/pi-schema";
 /**
  * Widen a TypeBox schema to the host's structural JSON-Schema contract
  * (`SettingsJsonSchema = Readonly<Record<string, unknown>>`): TypeBox's
@@ -27,13 +27,13 @@ function asJsonSchema(schema) {
     return schema;
 }
 /** What a rule's pattern is matched against (`classify.ts`'s rule targets). */
-const RULE_MATCH_SCHEMA = Type.Union([Type.Literal("command"), Type.Literal("path"), Type.Literal("tool")], {
+const RULE_MATCH_SCHEMA = union([lit("command"), lit("path"), lit("tool")], {
     title: "Match",
     description: "What the pattern is matched against: the raw command string, any string argument, or the tool name.",
     "x-sigrun-apply": "live",
 });
 /** `deny` blocks the call, `hold` makes it destructive, `warn` only logs it. */
-const RULE_LEVEL_SCHEMA = Type.Union([Type.Literal("warn"), Type.Literal("hold"), Type.Literal("deny")], {
+const RULE_LEVEL_SCHEMA = union([lit("warn"), lit("hold"), lit("deny")], {
     title: "Level",
     description: "`deny` blocks the call, `hold` makes it destructive, `warn` only logs.",
     "x-sigrun-apply": "live",
@@ -43,9 +43,9 @@ const RULE_LEVEL_SCHEMA = Type.Union([Type.Literal("warn"), Type.Literal("hold")
  * `pattern` or `level` was missing or outside the listed values; the
  * checked read drops the same entries.
  */
-const RULE_SCHEMA = Type.Object({
+const RULE_SCHEMA = obj({
     match: RULE_MATCH_SCHEMA,
-    pattern: Type.String({
+    pattern: str({
         title: "Pattern",
         description: "Anchored `*`-only glob; `?` and `**` are literal.",
         "x-sigrun-apply": "live",
@@ -56,19 +56,14 @@ const RULE_SCHEMA = Type.Object({
     description: "One rule over a command, a path, or a tool name.",
     "x-sigrun-summary": ["match", "pattern", "level"],
 });
-/**
- * One clearance: a job that may run the listed tools autonomously, each
- * call only after its per-target card check passes. The old parser dropped
- * an entry without a string `job` and a list of strings `tools`.
- */
-export const CLEARANCE_SCHEMA = Type.Object({
-    job: Type.String({
+export const CLEARANCE_SCHEMA = obj({
+    job: str({
         title: "Job",
         description: "The job's id (`ext:<extension>:<job>`) or a fire's id.",
         "x-sigrun-job": true,
         "x-sigrun-apply": "live",
     }),
-    tools: Type.Array(Type.String({
+    tools: arr(str({
         title: "Tool",
         description: "A tool name, e.g. `acme-media/torrents_remove`.",
         "x-sigrun-tool": true,
@@ -84,17 +79,17 @@ export const CLEARANCE_SCHEMA = Type.Object({
     "x-sigrun-summary": ["job", "tools"],
 });
 /** A user's personal clearances (My Settings → Warden). */
-export const WARDEN_USER_SCHEMA = asJsonSchema(Type.Object({
-    clearances: Type.Array(CLEARANCE_SCHEMA, {
+const wardenUserSource = obj({
+    clearances: arr(CLEARANCE_SCHEMA, {
         title: "Clearances",
         description: "Your jobs allowed to run the listed tools autonomously, each only after its card check passes.",
         default: [],
         "x-sigrun-apply": "live",
     }),
-}));
+}, { open: true });
 /** A threshold: a judgment score in 0..1, both ends inclusive (the old parser's bound). */
 function threshold(title, description, defaultValue) {
-    return Type.Number({
+    return num({
         title,
         description,
         minimum: 0,
@@ -108,7 +103,7 @@ function threshold(title, description, defaultValue) {
  * `restart` because the hold log prunes once per process.
  */
 function retention(title, description, defaultValue) {
-    return Type.Number({
+    return num({
         title,
         description,
         minimum: 0,
@@ -123,9 +118,9 @@ const DEFAULTS = {
     steerBudget: 3,
     retentionDays: { calls: 90, holds: 365 },
 };
-export const WARDEN_SETTINGS_SCHEMA = asJsonSchema(Type.Object({
-    judge: Type.Object({
-        enabled: Type.Boolean({
+const wardenSettingsSource = obj({
+    judge: obj({
+        enabled: bool({
             title: "Enabled",
             description: "False: no judge calls at all. Every unjudged call then holds on the person (live) or blocks + escalates (a job).",
             default: DEFAULTS.judge.enabled,
@@ -137,14 +132,14 @@ export const WARDEN_SETTINGS_SCHEMA = asJsonSchema(Type.Object({
         default: { ...DEFAULTS.judge },
         "x-sigrun-apply": "live",
     }),
-    decisionModel: Type.Optional(Type.String({
+    decisionModel: opt(str({
         title: "Decision model",
         description: "The `provider/model` the judge calls. Absent: the core decisions model.",
         minLength: 1,
         "x-sigrun-apply": "live",
         "x-sigrun-model": "decision",
     })),
-    thresholds: Type.Object({
+    thresholds: obj({
         clearAsk: threshold("Clear ask", "At or above this score a clearly-named live call runs without asking the person.", DEFAULTS.thresholds.clearAsk),
         card: threshold("Card", "At or above this score a cleared job call meets its card check; below it the call blocks + escalates.", DEFAULTS.thresholds.card),
         irreversible: threshold("Irreversible", "At or above this score an unclassified shell command or unannotated MCP tool counts as destructive.", DEFAULTS.thresholds.irreversible),
@@ -154,33 +149,33 @@ export const WARDEN_SETTINGS_SCHEMA = asJsonSchema(Type.Object({
         default: { ...DEFAULTS.thresholds },
         "x-sigrun-apply": "live",
     }),
-    clearances: Type.Array(CLEARANCE_SCHEMA, {
+    clearances: arr(CLEARANCE_SCHEMA, {
         title: "Clearances",
         description: "Jobs allowed to run the listed tools autonomously, each only after its per-target card check passes.",
         default: [],
         "x-sigrun-apply": "live",
     }),
-    rules: Type.Array(RULE_SCHEMA, {
+    rules: arr(RULE_SCHEMA, {
         title: "Rules",
         description: "Rules over commands, paths and tool names; `deny` blocks, `warn` logs.",
         default: [],
         "x-sigrun-apply": "live",
     }),
-    cardModel: Type.Optional(Type.String({
+    cardModel: opt(str({
         title: "Skill card model",
         description: "The `provider/model` that condenses a job's skill into a skill card — when each destructive tool may run, what evidence it needs, when to escalate. Cleared job calls are checked against these cards. Absent: core's utility role.",
         minLength: 1,
         "x-sigrun-apply": "live",
         "x-sigrun-model": "chat",
     })),
-    steerBudget: Type.Number({
+    steerBudget: num({
         title: "Steer budget",
         description: "Steers per run before the warden asks the person itself instead of steering the model again.",
         minimum: 0,
         default: DEFAULTS.steerBudget,
         "x-sigrun-apply": "live",
     }),
-    retentionDays: Type.Object({
+    retentionDays: obj({
         calls: retention("Calls", "Days of call records the hold log keeps.", DEFAULTS.retentionDays.calls),
         holds: retention("Holds", "Days of hold records the hold log keeps.", DEFAULTS.retentionDays.holds),
     }, {
@@ -189,7 +184,7 @@ export const WARDEN_SETTINGS_SCHEMA = asJsonSchema(Type.Object({
         default: { ...DEFAULTS.retentionDays },
         "x-sigrun-apply": "restart",
     }),
-}));
+}, { open: true });
 /**
  * A fresh copy of the declared defaults (`DEFAULTS`, the schema's own
  * `default`s). Internal call sites and test fixtures overlay it; every call
@@ -205,3 +200,13 @@ export function defaultSettings() {
         retentionDays: { ...DEFAULTS.retentionDays },
     };
 }
+/**
+ * The exported schemas.
+ *
+ * The annotation is for DECLARATION EMIT: pi-schema brands a schema with a
+ * private `STATIC` symbol that `tsc --declaration` cannot name on an exported
+ * const (TS4023). The settings TYPES above derive from the unannotated
+ * bindings, so `Static<>` still describes the settings object exactly.
+ */
+export const WARDEN_USER_SCHEMA = wardenUserSource;
+export const WARDEN_SETTINGS_SCHEMA = wardenSettingsSource;

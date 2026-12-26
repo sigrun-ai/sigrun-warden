@@ -47,6 +47,11 @@ const OLD_DEFAULTS = {
 	retentionDays: { calls: 90, holds: 365 },
 };
 
+/** A schema's declared properties as JSON (pi-schema's `Schema<T>` is opaque). */
+function props(schema: unknown): Record<string, any> {
+	return (schema as { properties?: Record<string, any> }).properties ?? {};
+}
+
 describe("warden settings schema", () => {
 	const fakes: FakeHost[] = [];
 	afterEach(async () => {
@@ -88,7 +93,7 @@ describe("warden settings schema", () => {
 
 	it("system and user clearances declare job and tool pickers", () => {
 		for (const schema of [WARDEN_SETTINGS_SCHEMA, WARDEN_USER_SCHEMA]) {
-			const clearanceList = schema.properties.clearances;
+			const clearanceList = props(schema).clearances;
 			const item = clearanceList.items as unknown as {
 				properties: Record<string, Record<string, unknown>>;
 			};
@@ -98,7 +103,7 @@ describe("warden settings schema", () => {
 	});
 
 	it("cardModel is labelled as the skill card model", () => {
-		const cardModel = WARDEN_SETTINGS_SCHEMA.properties.cardModel;
+		const cardModel = props(WARDEN_SETTINGS_SCHEMA).cardModel;
 		expect(cardModel).toMatchObject({
 			title: "Skill card model",
 			description: "The `provider/model` that condenses a job's skill into a skill card — when each destructive tool may run, what evidence it needs, when to escalate. Cleared job calls are checked against these cards. Absent: core's utility role.",
@@ -106,7 +111,7 @@ describe("warden settings schema", () => {
 	});
 
 	it("the user page offers only live clearances", () => {
-		const clearances = WARDEN_USER_SCHEMA.properties.clearances;
+		const clearances = props(WARDEN_USER_SCHEMA).clearances;
 		expect(clearances).toMatchObject({
 			title: "Clearances",
 			description: "Your jobs allowed to run the listed tools autonomously, each only after its card check passes.",
