@@ -5,10 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.1] - 2026-12-26
+
+### Changed
+
+- `pi-warden` 2.21.11 (from 2.7.0). The `redact` entry point this extension wraps has an unchanged signature; the release moves `pi-typesafe` 0.14 -> 0.19 on the warden side only.
+- pi-durable 1.12.0, pi-ai 1.12.0 and chord 1.12.0, with the declared peers moved to `~1.12.0` and the dev pins to `1.12.0` — the shape a 1.12.0 host requires, since its loader quarantines an extension whose declared peer excludes the running host and treats pi-durable as an EXACT host module.
+- The dev toolchain moves with the family: TypeScript 7.1.2 and vitest 5.1.2.
+
 ## [0.4.0] - 2026-12-13
 
 ### Added
-
 - Publishes the hook `sigrun.redact-text` (`{text, tool}` → `{text}`): the
   redaction seam sigrun's tool-output spill asks before it writes an
   over-cap tool result to a file. It masks with the same `pi-warden`
@@ -32,7 +39,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.2.8] - 2026-11-19
 
 ### Added
-
 - Approved calls: in a job run, a call that matches a call declared on the
   chosen option of an escalation this run claimed (escalations'
   `escalation.approved-calls` hook) runs without a card check or a second
@@ -43,7 +49,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   escalations), nothing changes.
 
 ### Fixed
-
 - A dismissed warden hold no longer blocks its exact call forever: it no
   longer counts as a grant in a non-approving state, so a cleared call
   reaches the card check, and a block names the dismissed item instead
@@ -65,24 +70,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   kind alone.
 
 ## [0.2.6] - 2026-11-15
-
 - The @sigrun/shared peer gains the 0.20.2 line (companion to
   sigrun-core 0.20.2, second re-cut of 0.20.0). No runtime change.
 
 ## [0.2.5] - 2026-11-15
-
 - The @sigrun/shared peer gains the 0.20.1 line (companion to
   sigrun-core 0.20.1, the re-cut of 0.20.0). No runtime change.
 
 ## [0.2.4] - 2026-11-15
-
 - Release-machinery only: the v0.2.3 tag tested against the then-
   unreleased core (the shared helpers this release imports exist only
   in core 0.20.0); CI now tests against core main during the train.
   Identical code to 0.2.3.
 
 ## [0.2.3] - 2026-11-15
-
 - Recognise `sigrun.user` (and, fixing today's miss,
   `sigrun.user.expanded`) input entries via the shared `isUserInput`
   helper: the context window anchors on the newest user input of every
@@ -92,7 +93,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   >= 0.20.0.
 
 ## [0.2.2] - 2026-11-15
-
 - Per-user clearances: a job's effective clearances are the system list's
   entries for it plus its owner's own entries (only the job owner's file
   is ever read; another user's entry is inert). The job/tool fields carry
@@ -106,7 +106,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.2.1] - 2026-11-14
 
 ### Fixed
-
 - Clearances now reach the card check. The skills-in-run scan read tool
   calls from a `toolCalls` field pi-ai messages never carry (calls are
   `toolCall` blocks in `content`), so it found no `load_skill` or SKILL.md
@@ -120,7 +119,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.2.0] - 2026-11-12
 
 ### Fixed
-
 - The judge runs for the ACTING user: `decisions.evaluate` now passes the
   conversation owner's user through, so per-user model overrides
   (core 0.15.0) resolve the right decision model instead of the system
@@ -129,7 +127,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   presence fallback no longer mis-fires.
 
 ### Added
-
 - Decision/chat model settings fields render as dropdowns
   (`x-sigrun-model`).
 
@@ -150,13 +147,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `@sigrun/sigrun` is now a peer dependency (`>=0.13.0`) and `typebox` an exact peer/dev pin (1.3.27), the copies the schema and the declared-settings types come from.
 
 ## [0.1.7] - 2026-11-08
-
 - CI: test against the latest released core (core-ref: release). No code change.
 
 ## [0.1.6] - 2026-11-08
 
 ### Fixed
-
 - Card checks treat an empty array-of-ids argument as one whole-call
   target instead of zero targets, so a cleared destructive call cannot
   pass without being checked. A cleared destructive call that passes
@@ -169,7 +164,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.1.5] - 2026-11-07
 
 ### Fixed
-
 - An unrecognized shell command in a job escalated unconditionally — the
   irreversibility judgment only ever ran live. Jobs now get the same
   path as live: pi-warden's ask gate passes local commands no answer
@@ -181,7 +175,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.1.4] - 2026-11-07
 
 ### Fixed
-
 - An MCP tool whose server declares no annotations (or with no
   annotation provider installed) is no longer presumed destructive. It
   classifies as `mcp-unknown` and gets the same irreversibility
@@ -207,13 +200,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - peer pi-durable/pi-ai/chord ~1.5.0 (requires sigrun 0.11.0).
 
 ### Fixed
-
 - afterTool skips results of calls that never ran (pi-durable 1.5.0 hook semantics).
 
 ## [0.1.2] - 2026-11-06
 
 ### Fixed
-
 - Job grants never worked: `escalation.raise` / `take` / `resolve`
   replies were read straight off core's published-hook envelope
   (`{status: "ok", provider, value}`) instead of its `value`. Every
@@ -235,7 +226,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.1.1] - 2026-11-06
 
 ### Fixed
-
 - Annotation mapping read the warden spec's flat `readOnly` /
   `destructive` keys — a shape no provider ever served. The published
   `mcp.tool-annotations` hook (ext-mcp 0.2.3) returns the hints NESTED
@@ -250,7 +240,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.1.0] - 2026-11-05
 
 ### Added
-
 - `/warden holds [n]` (default 20): the newest hold-log records, newest
   first (`at · conv · tool · action · outcome`), rendered from the log's
   redacted `call` field; a missing log answers "no holds recorded".
@@ -258,7 +247,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the no-decision-model behaviour, what reaches the decision model
   (all redacted), the cards commands, the `ask_user_question` interplay,
   and the explicit not-built list.
-
 - Extension scaffold: factory declares the `sigrun.warden` extension with
   the `warden.confirm` interaction kind and an empty `ToolTask` hook.
 - Settings parsing (`parseSettings`): spec defaults, per-key fallback with
